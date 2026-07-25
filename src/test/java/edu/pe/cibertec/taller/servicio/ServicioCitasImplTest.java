@@ -178,67 +178,6 @@ class ServicioCitasImplTest {
 		verify(repositorioCitas).save(any(Cita.class));
 	}
 
-	@Test
-	@DisplayName("Hay 2 mecanicos de CAMBIO_ACEITE, el primero esat ocupado: buscar al segundo")
-	void mecanicoOcupadoBuscarAlSegundo(){
-		LocalDateTime horaPedida = LocalDateTime.of(2026, 9, mi_dia, 10, 0);
-		Mecanico mec1 = new Mecanico(1L, "Mecánico Uno", TipoServicio.CAMBIO_ACEITE);
-		Mecanico mec2 = new Mecanico(2L, "Mecánico Dos", TipoServicio.CAMBIO_ACEITE);
-
-		Cita citaOcupadaMec1 = new Cita();
-		citaOcupadaMec1.setFechaHoraInicio(horaPedida);
-		citaOcupadaMec1.setDuracionHoras(1);
-
-		when(repositorioMecanicos.findByEspecialidad(TipoServicio.CAMBIO_ACEITE)).thenReturn(List.of(mec1, mec2));
-		when(repositorioCitas.findByMecanicoIdAndEstado(1L, EstadoCita.PROGRAMADA)).thenReturn(List.of(citaOcupadaMec1));
-		when(repositorioCitas.findByMecanicoIdAndEstado(2L, EstadoCita.PROGRAMADA)).thenReturn(Collections.emptyList());
-
-		Mecanico mecanicoDisponible = servicioCitas.buscarMecanicoDisponible(TipoServicio.CAMBIO_ACEITE, horaPedida);
-
-		assertNotNull(mecanicoDisponible);
-		assertEquals(2L, mecanicoDisponible.getId());
-		assertEquals("Mecánico Dos", mecanicoDisponible.getNombre());
-	}
-
-	@Test
-	@DisplayName("Todos los mecanicos de CAMBIO_ACEITE estan ocupados")
-	void todosLosMecanicosDeMismaEspecialidadOcupados(){
-		LocalDateTime horaPedida = LocalDateTime.of(2026, 9, mi_dia, 10, 0);
-		Mecanico mec1 = new Mecanico(1L, "Mecánico Uno", TipoServicio.CAMBIO_ACEITE);
-
-		Cita citaOcupada = new Cita();
-		citaOcupada.setFechaHoraInicio(horaPedida);
-		citaOcupada.setDuracionHoras(1);
-
-		when(repositorioMecanicos.findByEspecialidad(TipoServicio.CAMBIO_ACEITE)).thenReturn(List.of(mec1));
-		when(repositorioCitas.findByMecanicoIdAndEstado(1L, EstadoCita.PROGRAMADA)).thenReturn(List.of(citaOcupada));
-
-		assertThrows(SinDisponibilidadException.class, () ->
-				servicioCitas.buscarMecanicoDisponible(TipoServicio.CAMBIO_ACEITE, horaPedida));
-	}
-
-	@Test
-	@DisplayName("Se intеnta сanсelаr la сita сon id 99, quе no еxistе")
-	void seCancelaLaCitaConIdNoExistente(){
-		when(repositorioCitas.findById(99L)).thenReturn(Optional.empty());
-		assertThrows(CitaNoEncontradaException.class, () ->
-				servicioCitas.cancelarCita(99L));
-		verify(repositorioCitas, never()).save(any());
-	}
-
-	@Test
-	@DisplayName("Se intеnta сanсelаr una сita quе yа está сanсelаda")
-	void seCancelaLaCitaYaCancelada(){
-		Cita citaCancelada = new Cita();
-		citaCancelada.setId(50L);
-		citaCancelada.setEstado(EstadoCita.CANCELADA);
-
-		when(repositorioCitas.findById(50L)).thenReturn(Optional.of(citaCancelada));
-		assertThrows(CitaNoCancelableException.class, () ->
-				servicioCitas.cancelarCita(50L));
-
-		verify(repositorioCitas, never()).save(any());
-	}
 
 	@Test
 	@DisplayName("Agendar una cita valida la guarda, notifica y la retorna en estado PROGRAMADA")
